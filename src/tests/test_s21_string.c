@@ -57,10 +57,15 @@ START_TEST(test_strcspn_basic) {
 }
 END_TEST
 
-START_TEST(test_strcat_basic) {
+START_TEST(test_strncat_basic) {
   char s1[20] = "hi ";
   char s2[20] = "hi ";
-  ck_assert_str_eq(s21_strcat(s1, "there"), strcat(s2, "there"));
+  const char *to_append = "there";
+
+  s21_strncat(s1, to_append, 6);
+  strncat(s2, to_append, 6);
+
+  ck_assert_str_eq(s1, s2);
 }
 END_TEST
 
@@ -161,7 +166,7 @@ Suite *s21_string_suite(void) {
   tcase_add_test(tc, test_memset_basic);
   tcase_add_test(tc, test_strncmp_equal);
   tcase_add_test(tc, test_strncmp_diff);
-  tcase_add_test(tc, test_strcat_basic);
+  tcase_add_test(tc, test_strncat_basic);
   tcase_add_test(tc, test_strchr_found);
   tcase_add_test(tc, test_strchr_null);
   tcase_add_test(tc, test_strstr_basic);
