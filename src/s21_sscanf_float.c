@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdlib.h>
 
 #include "s21_sscanf_internal.h"
 
@@ -129,10 +130,56 @@ static s21_scan_status_t s21_read_float_regular(s21_scan_ctx_t *ctx,
     exp10 = 0;
     if (s21_try_parse_exponent(ctx, &st->wleft, &exp_part)) exp10 = exp_part;
 
-    v = (long double)int_part;
-    if (nd_frac > 0) v += (long double)frac_part * s21_pow10_ld(-nd_frac);
+        v = (long double)int_part;
+    if (nd_frac > 0) {
+      v = v * s21_pow10_ld(nd_frac) + (long double)frac_part;
+      exp10 -= nd_frac;
+    }
     v *= s21_pow10_ld(exp10);
-    *out = (long double)st->sign * v;
+
+    {
+      long double v2 = 0.0L;
+      const char *p = st->in0;
+      const char *q = ctx->in;
+      int n = (int)(q - p);
+      int ok = 0;
+
+      if (n > 0) {
+        char small[1024];
+        char *buf = small;
+        int use_heap = (n >= (int)sizeof(small));
+        int i = 0;
+
+        if (use_heap) {
+          buf = (char *)malloc((size_t)n + 1u);
+        }
+
+        if (!use_heap || buf != NULL) {
+          while (i < n) {
+            buf[i] = p[i];
+            i++;
+          }
+          buf[n] = '\0';
+
+          {
+            char *endp = NULL;
+            v2 = strtold(buf, &endp);
+            ok = (endp != buf);
+          }
+
+          if (use_heap) {
+            free(buf);
+          }
+        }
+      }
+
+      if (ok) {
+        *out = v2;
+      } else {
+        *out = (long double)st->sign * v;
+      }
+    }
+
     res = S21_SCAN_OK;
   } else {
     s21_restore_ctx_f(ctx, st);
@@ -252,31 +299,9 @@ static unsigned long long s21_parse_digits_u64(s21_scan_ctx_t *ctx, int *wleft,
 // (1e16/1e8/1e4/10), чтобы не гонять циклы по одной степени.
 static long double s21_pow10_ld(int exp) {
   long double r = 1.0L;
-  int e = exp;
-  int neg = 0;
-
-  if (e < 0) {
-    neg = 1;
-    e = -e;
+  if (exp != 0) {
+    r = powl(10.0L, (long double)exp);
   }
-
-  while (e > 0) {
-    if (e >= 16) {
-      r *= 1.0e16L;
-      e -= 16;
-    } else if (e >= 8) {
-      r *= 1.0e8L;
-      e -= 8;
-    } else if (e >= 4) {
-      r *= 1.0e4L;
-      e -= 4;
-    } else {
-      r *= 10.0L;
-      e -= 1;
-    }
-  }
-
-  if (neg) r = 1.0L / r;
   return r;
 }
 
