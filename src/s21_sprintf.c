@@ -607,8 +607,7 @@ void s21_remove_trailing_zeros(char *buffer) {
 
 char *s21_strcpy(char *dest, const char *src) {
   char *ptr = dest;
-  while ((*ptr++ = *src++))
-    ;
+  while ((*ptr++ = *src++));
   return dest;
 }
 

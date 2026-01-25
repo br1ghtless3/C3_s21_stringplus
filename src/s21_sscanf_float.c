@@ -130,7 +130,7 @@ static s21_scan_status_t s21_read_float_regular(s21_scan_ctx_t *ctx,
     exp10 = 0;
     if (s21_try_parse_exponent(ctx, &st->wleft, &exp_part)) exp10 = exp_part;
 
-        v = (long double)int_part;
+    v = (long double)int_part;
     if (nd_frac > 0) {
       v = v * s21_pow10_ld(nd_frac) + (long double)frac_part;
       exp10 -= nd_frac;
