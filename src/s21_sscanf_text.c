@@ -1,16 +1,9 @@
 #include "s21_sscanf_internal.h"
 
-/*
-отвечает за разбор и чтение текстовых спецификаторов sscanf - %s, %c и %[...]
-(scanset)
-*/
-
 static int s21_effective_width_text(int width, int defv);
 static int s21_scanset_accept(const s21_fmt_token_t *t, unsigned char c);
 static void s21_write_byte(char *dst, int do_write, int idx, unsigned char c);
 
-// Реализует спецификатор %s: пропускает пробелы, читает непробельную
-// последовательность с учётом width и пишет в буфер (если не подавлено '*').
 s21_scan_status_t s21_scan_string(s21_scan_ctx_t *ctx,
                                   const s21_fmt_token_t *t) {
   s21_scan_status_t res = S21_SCAN_MATCH_FAIL;
@@ -54,8 +47,6 @@ s21_scan_status_t s21_scan_string(s21_scan_ctx_t *ctx,
   return res;
 }
 
-// Реализует спецификатор %c: читает ровно width символов (по умолчанию 1),
-// пробелы не пропускает; при успехе пишет байты в буфер
 s21_scan_status_t s21_scan_char(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t) {
   s21_scan_status_t res = S21_SCAN_MATCH_FAIL;
 
@@ -90,8 +81,6 @@ s21_scan_status_t s21_scan_char(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t) {
   return res;
 }
 
-// Реализует спецификатор %[...]: читает символы, входящие (или не входящие при
-// '^') в набор, с учётом width; при успехе пишет строку и завершающий '\0'.
 s21_scan_status_t s21_scan_scanset(s21_scan_ctx_t *ctx,
                                    const s21_fmt_token_t *t) {
   s21_scan_status_t res = S21_SCAN_MATCH_FAIL;
@@ -133,18 +122,12 @@ s21_scan_status_t s21_scan_scanset(s21_scan_ctx_t *ctx,
   return res;
 }
 
-/* вспомогательные */
-
-// Возвращает эффективную ширину для текстовых спецификаторов: если width не
-// задана, подставляет defv.
 static int s21_effective_width_text(int width, int defv) {
   int w = width;
   if (w <= 0) w = defv;
   return w;
 }
 
-// Проверяет, принимает ли scanset символ "c": учитывает таблицу t->set и
-// инверсию '^'.
 static int s21_scanset_accept(const s21_fmt_token_t *t, unsigned char c) {
   int ok = 0;
 
@@ -156,8 +139,6 @@ static int s21_scanset_accept(const s21_fmt_token_t *t, unsigned char c) {
   return ok;
 }
 
-// Пишет один байт в буфер по индексу idx, если запись разрешена (не подавлено
-// '*' и dst не NULL).
 static void s21_write_byte(char *dst, int do_write, int idx, unsigned char c) {
   if (do_write && dst != NULL && idx >= 0) {
     dst[idx] = (char)c;

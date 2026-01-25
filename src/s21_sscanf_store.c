@@ -1,13 +1,5 @@
 #include "s21_sscanf_internal.h"
 
-/*
-назначение файла: записывать распарсенные значения в переменные пользователя
-через va_list конвертеры читают и вычисляют значение, а эти функции отвечают за
-корректный тип (hh/h/l/ll/L) и безопасную запись по указателю
-*/
-
-// Записывает знаковое целое значение в переменную нужного типа в зависимости от
-// модификатора длины.
 void s21_store_signed(va_list *ap, s21_len_t len, long long v) {
   if (ap != NULL) {
     if (len == S21_LEN_HH) {
@@ -29,8 +21,6 @@ void s21_store_signed(va_list *ap, s21_len_t len, long long v) {
   }
 }
 
-// Записывает беззнаковое целое значение в переменную нужного типа в зависимости
-// от модификатора длины.
 void s21_store_unsigned(va_list *ap, s21_len_t len, unsigned long long v) {
   if (ap != NULL) {
     if (len == S21_LEN_HH) {
@@ -52,8 +42,6 @@ void s21_store_unsigned(va_list *ap, s21_len_t len, unsigned long long v) {
   }
 }
 
-// Записывает результат %p: кладёт указатель p в переменную пользователя
-// (ожидается void **)
 void s21_store_pointer(va_list *ap, void *p) {
   if (ap != NULL) {
     void **dst = va_arg(*ap, void **);
@@ -63,8 +51,6 @@ void s21_store_pointer(va_list *ap, void *p) {
   }
 }
 
-// Записывает число с плавающей точкой в зависимости от модификатора длины:
-// float / double / long double.
 void s21_store_float(va_list *ap, s21_len_t len, long double v) {
   if (ap != NULL) {
     if (len == S21_LEN_CAP_L) {
@@ -80,8 +66,6 @@ void s21_store_float(va_list *ap, s21_len_t len, long double v) {
   }
 }
 
-// Реализация %n: записывает количество уже потреблённых символов входа в
-// переменную нужного типа.
 void s21_store_n(va_list *ap, s21_len_t len, int consumed) {
   if (ap != NULL) {
     if (len == S21_LEN_HH) {

@@ -2,8 +2,6 @@
 
 #include "s21_sscanf_internal.h"
 
-/* ---------- internal helpers ---------- */
-
 static const char *s21_skip_spaces_fmt(const char *p) {
   const char *q = p;
   int cont = 1;
@@ -61,9 +59,6 @@ static void s21_stop_on_status(s21_scan_ctx_t *ctx, s21_scan_status_t st) {
   }
 }
 
-/* ---------- % and %n conversions (kept here as "small special cases")
- * ---------- */
-
 s21_scan_status_t s21_scan_percent(s21_scan_ctx_t *ctx,
                                    const s21_fmt_token_t *t) {
   s21_scan_status_t st = S21_SCAN_MATCH_FAIL;
@@ -91,8 +86,6 @@ s21_scan_status_t s21_scan_n(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t) {
 
   return st;
 }
-
-/* ---------- dispatcher ---------- */
 
 void s21_apply_token(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t) {
   s21_scan_status_t st = S21_SCAN_MATCH_FAIL;
@@ -136,7 +129,6 @@ void s21_apply_token(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t) {
       do_assign_count = (!t->suppress);
     } else if (t->spec == 'n') {
       st = s21_scan_n(ctx, t);
-      /* macOS sscanf(): %n does not contribute to return value */
       do_assign_count = 0;
     } else if (t->spec == '%') {
       st = s21_scan_percent(ctx, t);
@@ -149,8 +141,6 @@ void s21_apply_token(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t) {
     s21_stop_on_status(ctx, st);
   }
 }
-
-/* ---------- public API ---------- */
 
 int s21_sscanf(const char *str, const char *format, ...) {
   int ret = 0;
@@ -198,7 +188,7 @@ int s21_sscanf(const char *str, const char *format, ...) {
     va_end(ap);
 
     if (ctx.assigned == 0 && ctx.input_fail) {
-      ret = -1; /* EOF */
+      ret = -1;
     } else {
       ret = ctx.assigned;
     }

@@ -14,15 +14,6 @@ static int s21_detect_base_auto(const s21_scan_ctx_t *ctx, int wleft);
 static void s21_consume_hex_prefix_if_valid(s21_scan_ctx_t *ctx, int *wleft,
                                             int base);
 
-/*
-файл отвечает за разбор целочисленных и указательных преобразований sscanf
-(ядро чтения числа с выбором базы/знаком/шириной и обёртки для
-%d/%i/%u/%o/%x/%X/%p с последующей записью результата)
-*/
-
-// Ядро разбора целого числа: читает знак (опционально), определяет основание (в
-// т.ч. AUTO для %i), затем потребляет цифры с учётом ширины и накапливает
-// модуль в unsigned long long.
 s21_scan_status_t s21_read_int_core(s21_scan_ctx_t *ctx, int width,
                                     s21_base_mode_t base_mode, int allow_sign,
                                     unsigned long long *mag, int *sign) {
@@ -78,9 +69,6 @@ s21_scan_status_t s21_read_int_core(s21_scan_ctx_t *ctx, int width,
   return res;
 }
 
-// Обрабатывает знаковые целые спецификаторы (например %d и %i): вызывает ядро
-// разбора, применяет знак и насыщение, затем при необходимости пишет результат
-// в аргумент пользователя с учётом модификатора длины.
 s21_scan_status_t s21_scan_signed(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t,
                                   s21_base_mode_t base_mode) {
   s21_scan_status_t res = S21_SCAN_MATCH_FAIL;
@@ -111,9 +99,6 @@ s21_scan_status_t s21_scan_signed(s21_scan_ctx_t *ctx, const s21_fmt_token_t *t,
   return res;
 }
 
-// Обрабатывает беззнаковые целые спецификаторы (например %u/%o/%x/%X): читает
-// модуль (и возможный знак), затем при необходимости пишет результат в аргумент
-// пользователя с учётом модификатора длины.
 s21_scan_status_t s21_scan_unsigned(s21_scan_ctx_t *ctx,
                                     const s21_fmt_token_t *t, int base) {
   s21_scan_status_t res = S21_SCAN_MATCH_FAIL;
@@ -138,9 +123,6 @@ s21_scan_status_t s21_scan_unsigned(s21_scan_ctx_t *ctx,
   return res;
 }
 
-// Обрабатывает %p: читает шестнадцатеричное значение (опционально с 0x при
-// наличии валидных цифр), затем при необходимости пишет указатель в аргумент
-// пользователя.
 s21_scan_status_t s21_scan_pointer(s21_scan_ctx_t *ctx,
                                    const s21_fmt_token_t *t) {
   s21_scan_status_t res = S21_SCAN_MATCH_FAIL;
@@ -164,8 +146,6 @@ s21_scan_status_t s21_scan_pointer(s21_scan_ctx_t *ctx,
   return res;
 }
 
-// Преобразует один символ в значение цифры: 0..15 для 0-9/a-f/A-F, либо -1 если
-// символ не цифра.
 static int s21_digit_val(unsigned char c) {
   int v = -1;
 
@@ -180,7 +160,6 @@ static int s21_digit_val(unsigned char c) {
   return v;
 }
 
-// Проверяет, допустим ли символ как цифра в заданной базе (8/10/16).
 static int s21_is_digit_base(unsigned char c, int base) {
   int ok = 0;
   int v = s21_digit_val(c);
@@ -189,16 +168,12 @@ static int s21_is_digit_base(unsigned char c, int base) {
   return ok;
 }
 
-// Возвращает эффективную ширину: если width не задана (<=0), то считаем её
-// бесконечной (INT_MAX).
 static int s21_effective_width(int width) {
   int w = width;
   if (w <= 0) w = INT_MAX;
   return w;
 }
 
-// Откатывает контекст ввода на сохранённые значения (нужно при mismatch, когда
-// ничего не прочитали).
 static void s21_restore_ctx(s21_scan_ctx_t *ctx, const char *in0,
                             int consumed0) {
   if (ctx != NULL) {
@@ -207,24 +182,18 @@ static void s21_restore_ctx(s21_scan_ctx_t *ctx, const char *in0,
   }
 }
 
-// Проверяет, можно ли читать следующий символ: есть ширина, не конец строки и
-// валидный ctx.
 static int s21_can_read(const s21_scan_ctx_t *ctx, int wleft) {
   int ok = 0;
   if (ctx != NULL && ctx->in != NULL && wleft > 0 && *ctx->in != '\0') ok = 1;
   return ok;
 }
 
-// Возвращает текущий символ входа как int без потребления (0, если ctx
-// некорректен).
 static int s21_peek_char(const s21_scan_ctx_t *ctx) {
   int c = 0;
   if (ctx != NULL && ctx->in != NULL) c = (unsigned char)(*ctx->in);
   return c;
 }
 
-// Накапливает очередную цифру в acc в заданной базе; при переполнении насыщает
-// до ULLONG_MAX.
 static void s21_accumulate_ull(unsigned long long *acc, int digit, int base) {
   if (acc != NULL) {
     unsigned long long b = (unsigned long long)base;
@@ -238,8 +207,6 @@ static void s21_accumulate_ull(unsigned long long *acc, int digit, int base) {
   }
 }
 
-// Читает необязательный знак '+'/'-' (если разрешено allow_sign) и обновляет
-// sign и оставшуюся ширину.
 static void s21_read_optional_sign(s21_scan_ctx_t *ctx, int *wleft,
                                    int allow_sign, int *sign) {
   if (ctx != NULL && wleft != NULL && sign != NULL && allow_sign &&
@@ -254,8 +221,6 @@ static void s21_read_optional_sign(s21_scan_ctx_t *ctx, int *wleft,
   }
 }
 
-// В режиме AUTO (%i) выбирает базу: по ведущему '0' => 8, по "0x" + валидной
-// hex-цифре => 16, иначе 10.
 static int s21_detect_base_auto(const s21_scan_ctx_t *ctx, int wleft) {
   int base = 10;
 
@@ -275,8 +240,6 @@ static int s21_detect_base_auto(const s21_scan_ctx_t *ctx, int wleft) {
   return base;
 }
 
-// Для базы 16 потребляет префикс "0x"/"0X", но только если после него реально
-// идёт hex-цифра (и хватает ширины).
 static void s21_consume_hex_prefix_if_valid(s21_scan_ctx_t *ctx, int *wleft,
                                             int base) {
   if (ctx != NULL && wleft != NULL && base == 16 && ctx->in != NULL &&

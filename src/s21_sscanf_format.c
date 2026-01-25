@@ -1,27 +1,10 @@
 #include "s21_sscanf_internal.h"
 
-/*
-файл отвечает за разбор строки формата sscanf — превращает %... в структуру
-токена (подавление *, ширина, модификатор длины, спецификатор и scanset %[...])
-*/
-
-// Разбирает символ подавления присваивания '*' после '%'.
 static const char *s21_parse_suppress(const char *p, s21_fmt_token_t *t);
-
-// Разбирает ширину поля (последовательность цифр) после '*' и до модификатора
-// длины/спецификатора.
 static const char *s21_parse_width(const char *p, s21_fmt_token_t *t);
-
-// Разбирает модификатор длины: hh/h/l/ll/L.
 static const char *s21_parse_length(const char *p, s21_fmt_token_t *t);
-
-// Строит таблицу scanset для %[...], двигает указатель формата за закрывающую
-// ']' и выставляет инверсию '^'.
 static int s21_fill_scanset(unsigned char set[S21_SSCANF_SET_SIZE],
                             const char **pp, int *invert);
-
-// Инициализирует токен формата значениями по умолчанию и обнуляет таблицу
-// scanset.
 void s21_init_token(s21_fmt_token_t *t) {
   int i = 0;
 
@@ -40,9 +23,6 @@ void s21_init_token(s21_fmt_token_t *t) {
   }
 }
 
-// Разбирает одну спецификацию преобразования, начинающуюся с '%' (флаги,
-// ширина, длина, тип, включая %[...]). Возвращает указатель на следующий символ
-// формата после спецификатора, либо fmt при ошибке парсинга.
 const char *s21_parse_token(const char *fmt, s21_fmt_token_t *t) {
   const char *res = fmt;
   const char *p = fmt;
@@ -89,7 +69,6 @@ const char *s21_parse_token(const char *fmt, s21_fmt_token_t *t) {
   return res;
 }
 
-// Разбирает '*' (подавление присваивания) и сдвигает указатель формата дальше.
 static const char *s21_parse_suppress(const char *p, s21_fmt_token_t *t) {
   const char *q = p;
 
@@ -103,8 +82,6 @@ static const char *s21_parse_suppress(const char *p, s21_fmt_token_t *t) {
   return q;
 }
 
-// Разбирает ширину поля (целое число) и записывает её в токен; при переполнении
-// насыщает до INT_MAX.
 static const char *s21_parse_width(const char *p, s21_fmt_token_t *t) {
   const char *q = p;
   int width = 0;
@@ -132,8 +109,6 @@ static const char *s21_parse_width(const char *p, s21_fmt_token_t *t) {
   return q;
 }
 
-// Разбирает модификатор длины (hh/h/l/ll/L) и сдвигает указатель формата
-// дальше.
 static const char *s21_parse_length(const char *p, s21_fmt_token_t *t) {
   const char *q = p;
 
@@ -163,8 +138,6 @@ static const char *s21_parse_length(const char *p, s21_fmt_token_t *t) {
   return q;
 }
 
-// Проверяет, является ли текущий символ '-' частью диапазона в scanset
-// (например, a-z), а не литералом '-'.
 static int s21_is_range_dash(const char *p, int first_in_list) {
   int ok = 0;
 
@@ -177,14 +150,11 @@ static int s21_is_range_dash(const char *p, int first_in_list) {
   return ok;
 }
 
-// Отмечает один символ как входящий в scanset.
 static void s21_set_byte(unsigned char set[S21_SSCANF_SET_SIZE],
                          unsigned char c) {
   set[(int)c] = 1U;
 }
 
-// Отмечает диапазон символов [a..b] как входящий в scanset (если a > b,
-// диапазон разворачивается).
 static void s21_set_range(unsigned char set[S21_SSCANF_SET_SIZE],
                           unsigned char a, unsigned char b) {
   unsigned int lo = (unsigned int)a;
@@ -202,16 +172,6 @@ static void s21_set_range(unsigned char set[S21_SSCANF_SET_SIZE],
   }
 }
 
-/*
-Заполняет таблицу scanset и сдвигает *pp на символ после закрывающей ']'.
-Вход: *pp указывает на '['
-Выход:
-  set заполнен отметками символов
-  *invert = 1, если указан '^' (инверсия)
-  *pp указывает на символ после ']'
-
-Возвращает: 1 при успехе, 0 если закрывающая ']' не найдена (ошибка парсинга)
-*/
 static int s21_fill_scanset(unsigned char set[S21_SSCANF_SET_SIZE],
                             const char **pp, int *invert) {
   const char *p = (pp != NULL) ? *pp : NULL;
@@ -224,7 +184,7 @@ static int s21_fill_scanset(unsigned char set[S21_SSCANF_SET_SIZE],
       i++;
     }
 
-    p++;  // после '['
+    p++;
     *invert = 0;
 
     if (*p == '^') {
@@ -232,13 +192,11 @@ static int s21_fill_scanset(unsigned char set[S21_SSCANF_SET_SIZE],
       p++;
     }
 
-    // Если ']' стоит первым в списке, то это обычный символ набора
     if (*p == ']') {
       s21_set_byte(set, (unsigned char)']');
       p++;
     }
 
-    // Читаем элементы набора до закрывающей ']'
     {
       unsigned char prev = 0U;
       int have_prev = 0;
@@ -264,8 +222,8 @@ static int s21_fill_scanset(unsigned char set[S21_SSCANF_SET_SIZE],
     }
 
     if (*p == ']') {
-      p++;      // потребляем закрывающую ']'
-      *pp = p;  // теперь указывает на символ после ']'
+      p++;
+      *pp = p;
       ok = 1;
     }
   }
